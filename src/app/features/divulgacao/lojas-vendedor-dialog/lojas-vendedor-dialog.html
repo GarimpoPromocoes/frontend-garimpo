@@ -1,0 +1,100 @@
+<div class="modal-fundo" (click)="cancelar.emit()">
+  <div class="modal-caixa lv-janela" role="dialog" aria-modal="true" aria-labelledby="lv-titulo" (click)="$event.stopPropagation()">
+    <div class="lv-cabeca">
+      <span class="lv-icone" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9 5 4.5h14L20.5 9"/><path d="M3.5 9h17v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z"/><path d="M9.5 20v-5.5h5V20"/></svg>
+      </span>
+      <div>
+        <h2 id="lv-titulo" class="modal-titulo-linha">Em quais lojas do Mercado Livre o “{{ nome() }}” garimpa? <app-info #info controla="lv-ajuda" /></h2>
+        @if (info.aberto()) {
+          <div class="regra-como regra-como-cabeca" id="lv-ajuda">
+            O robô abre a loja, percorre as páginas de produtos dela e cada produto passa pelos mesmos filtros do garimpo
+            (qualidade, preço, “Nunca incluir”, público e assunto do grupo) antes de sair no grupo com o seu link de afiliado.
+            As lojas valem para a conta toda: cada grupo marca as dele.
+          </div>
+        }
+      </div>
+      <button type="button" class="btn-fechar" (click)="cancelar.emit()" aria-label="Fechar" title="Fechar">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6 18 18M18 6 6 18" /></svg>
+      </button>
+    </div>
+
+    <div class="lv-legenda">
+      <span>Lojas cadastradas ({{ lojas().length }}/{{ maxLojas }})</span>
+      @if (!form()) {
+        <button type="button" class="lv-link" [disabled]="gravando() || lojas().length >= maxLojas" (click)="novaLoja()">+ Adicionar loja</button>
+      }
+    </div>
+
+    @if (form(); as f) {
+      <form class="lv-form" novalidate (submit)="$event.preventDefault(); salvarForm()">
+        <div class="field">
+          <label for="lv-url">Link da loja</label>
+          <input id="lv-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" [value]="f.url"
+            (input)="atualizarForm('url', $any($event.target).value)"
+            placeholder="https://www.mercadolivre.com.br/loja/nome-da-loja" />
+          <span class="hint">Loja oficial (…/loja/…), página do vendedor (…/pagina/… ou …/perfil/…) ou a lista de produtos dele.</span>
+        </div>
+        <div class="field">
+          <label for="lv-nome">Nome <small>(opcional)</small></label>
+          <input id="lv-nome" type="text" maxlength="80" [value]="f.nome" (input)="atualizarForm('nome', $any($event.target).value)"
+            placeholder="Vazio = o nome que está no link" />
+        </div>
+        <div class="lv-form-acoes">
+          <button type="button" class="btn btn-ghost" [disabled]="gravando()" (click)="fecharForm()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" [disabled]="gravando()">
+            {{ gravando() ? 'Salvando…' : f.id ? 'Salvar loja' : 'Adicionar loja' }}
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (erro(); as e) {
+      <div class="info-box info-box-erro" role="alert">{{ e }}</div>
+    }
+
+    <ul class="lv-opcoes">
+      @for (l of lojas(); track l.id) {
+        <li class="lv-opcao" [class.lv-opcao-marcada]="marcada(l.id)" [class.lv-opcao-pausada]="!l.ativa">
+          <label class="lv-opcao-escolha">
+            <input type="checkbox" [checked]="marcada(l.id)" (change)="alternar(l.id)" [attr.aria-label]="'Garimpar em ' + l.nome" />
+            <span class="lv-opcao-texto">
+              <strong>{{ l.nome }}</strong>
+              <small class="lv-url" [title]="l.url">{{ l.url }}</small>
+              <small class="lv-situacao" [attr.data-tipo]="situacao(l).tipo">{{ situacao(l).texto }}</small>
+            </span>
+          </label>
+          <div class="lv-opcao-acoes">
+            <button type="button" class="lv-acao" [disabled]="gravando()" (click)="editar(l)" [attr.aria-label]="'Editar ' + l.nome" title="Editar">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg>
+            </button>
+            <button type="button" class="lv-acao" [disabled]="gravando()" (click)="alternarAtiva(l)"
+              [attr.aria-label]="(l.ativa ? 'Pausar ' : 'Ativar ') + l.nome" [title]="l.ativa ? 'Pausar' : 'Ativar'">
+              @if (l.ativa) {
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6v12M15 6v12"/></svg>
+              } @else {
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8a1 1 0 0 0 1.52.85l10.2-6.4a1 1 0 0 0 0-1.7l-10.2-6.4A1 1 0 0 0 8 5.6Z"/></svg>
+              }
+            </button>
+            <button type="button" class="lv-acao lv-acao-perigo" [disabled]="gravando()" (click)="remover(l)" [attr.aria-label]="'Remover ' + l.nome" title="Remover">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6 7l1 13h10l1-13"/></svg>
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li class="lv-vazio">Nenhuma loja cadastrada ainda. Cole acima o link de uma loja do Mercado Livre.</li>
+      }
+    </ul>
+
+    <div class="modal-rodape lv-rodape">
+      <span class="lv-conta">
+        <b>{{ marcadasValidas().length }}</b> {{ marcadasValidas().length === 1 ? 'loja marcada' : 'lojas marcadas' }}
+      </span>
+      <button type="button" class="btn btn-ghost" (click)="cancelar.emit()">Cancelar</button>
+      <button type="button" class="btn btn-primary" [disabled]="!marcadasValidas().length || gravando()" (click)="usar()"
+        [title]="marcadasValidas().length ? '' : 'Marque pelo menos uma loja'">
+        Usar {{ marcadasValidas().length === 1 ? 'esta loja' : 'estas lojas' }}
+      </button>
+    </div>
+  </div>
+</div>

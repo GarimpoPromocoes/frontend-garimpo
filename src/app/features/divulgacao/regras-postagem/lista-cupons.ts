@@ -1,8 +1,7 @@
 import type { CupomDeGrupo, LojaListaCupons } from '../../../core/services/config.service';
 import { aplicarModelo, type VariavelCopy } from './copy';
 
-/** Mesmas regras do robô (bot-ml/src/postagem/listaCupons.js). */
-export const LISTA_MAX_POR_DIA = 6;
+/** Mesmas regras do robô (bot-ml/src/postagem/listaCupons.js). O máximo por dia são as opções abaixo. */
 export const LISTA_MAX_CUPONS = 5;
 export const LINK_MAX = 500;
 export const LISTA_COPY_MAX = 1000;

@@ -5,8 +5,9 @@ import { GruposWhatsappService } from './grupos-whatsapp.service';
 export type FiltroOrigem = 'todos' | FonteProdutos;
 
 /**
- * De onde vêm os produtos de cada grupo (garimpo próprio ou clonagem). A tela de Grupos mostra os
- * cards; o cabeçalho mostra o filtro (Todos / Meu garimpo / Clonagem) e os números.
+ * De onde vêm os produtos de cada grupo (garimpo próprio, clonagem e/ou lojas do Mercado Livre
+ * cadastradas — combináveis). A tela de Grupos mostra os cards; o cabeçalho mostra o filtro
+ * (Todos / Meu garimpo / Clonagem / Lojas) e os números.
  */
 @Injectable({ providedIn: 'root' })
 export class GruposOrigemService {
@@ -24,9 +25,27 @@ export class GruposOrigemService {
     return g.fonte ?? this.fontePadrao();
   }
 
+  /** Garimpo por loja ligado (sozinho ou junto com a modalidade principal). */
+  garimpaLojas(g: GrupoTematico): boolean {
+    return this.fonteDe(g) === 'lojas' || !!g.garimpoLojas;
+  }
+
+  /** "Meu garimpo" e "Clonagem" seguem a modalidade principal; "Lojas" mostra todo grupo que garimpa em loja. */
+  noFiltro(g: GrupoTematico, filtro: FiltroOrigem): boolean {
+    if (filtro === 'todos') return true;
+    if (filtro === 'lojas') return this.garimpaLojas(g);
+    return this.fonteDe(g) === filtro;
+  }
+
   readonly contagem = computed(() => {
     const grupos = this.configService.config()?.grupos ?? [];
-    const clonagem = grupos.filter((g) => this.fonteDe(g) === 'clonagem').length;
-    return { todos: grupos.length, garimpo: grupos.length - clonagem, clonagem, lidos: this.zap.lidos() };
+    const conta = (f: FiltroOrigem) => grupos.filter((g) => this.noFiltro(g, f)).length;
+    return {
+      todos: grupos.length,
+      garimpo: conta('garimpo'),
+      clonagem: conta('clonagem'),
+      lojas: conta('lojas'),
+      lidos: this.zap.lidos(),
+    };
   });
 }

@@ -43,6 +43,14 @@
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
           Clonar
         </button>
+        <button type="button" role="checkbox" class="grupo-origem-opcao" data-fonte="lojas"
+          [class.grupo-origem-ativa]="garimpaLojas(g)" [attr.aria-checked]="garimpaLojas(g)"
+          [disabled]="trocando() === g.id"
+          title="Garimpa só dentro das lojas do Mercado Livre que você cadastrar (loja oficial ou de vendedor)"
+          (click)="alternarOrigem(g, 'lojas')">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9 5 4.5h14L20.5 9"/><path d="M3.5 9h17v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z"/><path d="M9.5 20v-5.5h5V20"/></svg>
+          Lojas
+        </button>
       </div>
 
       @if (fonteDe(g) === 'clonagem') {
@@ -81,6 +89,22 @@
       </div>
       }
 
+      @if (garimpaLojas(g)) {
+        <div class="grupo-card-corpo grupo-card-clona">
+          <span class="grupo-card-rotulo">Garimpa nas lojas</span>
+          @for (l of lojasVendedorDe(g).slice(0, maxLojasCard); track l.id) {
+            <span class="grupo-concorrente grupo-loja-ml" [class.grupo-loja-ml-pausada]="!l.ativa" [title]="l.ativa ? l.nome : l.nome + ' (pausada)'">
+              <i aria-hidden="true"></i><span>{{ l.nome }}</span>
+            </span>
+          } @empty {
+            <span class="grupo-concorrente grupo-concorrente-erro"><i aria-hidden="true"></i><span>Nenhuma loja escolhida</span></span>
+          }
+          @if (lojasVendedorDe(g).length > maxLojasCard) {
+            <span class="grupo-tag grupo-tag-mais">+{{ lojasVendedorDe(g).length - maxLojasCard }}</span>
+          }
+        </div>
+      }
+
       <div class="grupo-card-rodape">
         <span>
           @if (g.geral) {
@@ -101,6 +125,12 @@
             Escolher concorrentes
           </button>
         }
+        @if (garimpaLojas(g)) {
+          <button type="button" class="grupo-card-acao" (click)="escolherLojas(g)">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg>
+            Escolher lojas
+          </button>
+        }
       </div>
     </article>
   } @empty {
@@ -114,7 +144,7 @@
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
     </span>
     <span class="grupo-novo-titulo">{{ grupos().length ? 'Adicionar grupo' : 'Adicionar o primeiro grupo' }}</span>
-    <span class="grupo-novo-texto">Escolha o grupo do WhatsApp, o assunto e se ele vai garimpar ou clonar.</span>
+    <span class="grupo-novo-texto">Escolha o grupo do WhatsApp, o assunto e de onde vêm os produtos: garimpo, clone ou lojas do Mercado Livre.</span>
   </button>
 </div>
 
@@ -186,7 +216,7 @@
           </span>
           <div class="gm-secao-textos">
             <h3 class="gm-secao-titulo">Produtos</h3>
-            <p class="gm-secao-sub">De onde vêm os produtos deste grupo? Pode marcar os dois.</p>
+            <p class="gm-secao-sub">De onde vêm os produtos deste grupo? Pode marcar mais de um.</p>
           </div>
         </div>
         <div class="gm-fontes" role="group" aria-label="De onde vêm os produtos">
@@ -214,8 +244,54 @@
             </span>
             <span class="gm-radio" aria-hidden="true"></span>
           </button>
+          <button type="button" role="checkbox" class="gm-fonte" [class.gm-fonte-ativa]="garimpaLojas(r)"
+            [attr.aria-checked]="garimpaLojas(r)" (click)="alternarOrigemRascunho('lojas')">
+            <svg class="gm-fonte-icone" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9 5 4.5h14L20.5 9"/><path d="M3.5 9h17v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z"/><path d="M9.5 20v-5.5h5V20"/></svg>
+            <span class="gm-fonte-textos">
+              <strong>Lojas</strong>
+              <small>
+                @if (clona(r) || garimpa(r)) {
+                  Também garimpa dentro das lojas do Mercado Livre que você escolher, revezando com {{ clona(r) ? 'o clone' : 'o garimpo' }}.
+                } @else {
+                  Garimpa só dentro das lojas do Mercado Livre que você escolher (oficiais ou de vendedor).
+                }
+              </small>
+            </span>
+            <span class="gm-radio" aria-hidden="true"></span>
+          </button>
         </div>
       </section>
+
+      <!-- Lojas do Mercado Livre (só com "Lojas" marcado): o × tira da lista; "Escolher lojas" abre o cadastro. -->
+      @if (garimpaLojas(r)) {
+        <section class="gm-secao">
+          <div class="gm-secao-topo">
+            <span class="gm-secao-icone" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9 5 4.5h14L20.5 9"/><path d="M3.5 9h17v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z"/><path d="M9.5 20v-5.5h5V20"/></svg>
+            </span>
+            <div class="gm-secao-textos">
+              <h3 class="gm-secao-titulo">Lojas do Mercado Livre</h3>
+              <p class="gm-secao-sub">Lojas onde o robô garimpa para este grupo. Os produtos passam pelos mesmos filtros do grupo.</p>
+            </div>
+            <button type="button" class="btn btn-ghost gm-btn-acao" (click)="escolherLojasNoRascunho()">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg>
+              Escolher lojas
+            </button>
+          </div>
+          <div class="gm-chips">
+            @for (l of lojasVendedorDe(r); track l.id) {
+              <span class="gm-chip" [title]="l.ativa ? l.nome : l.nome + ' (pausada)'">
+                <span class="gm-chip-texto">{{ l.nome }}@if (!l.ativa) { (pausada)}</span>
+                <button type="button" (click)="removerLojaVendedor(l.id)" [attr.aria-label]="'Tirar ' + l.nome">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>
+                </button>
+              </span>
+            } @empty {
+              <button type="button" class="gm-chip gm-chip-mais" (click)="escolherLojasNoRascunho()">Escolher as lojas</button>
+            }
+          </div>
+        </section>
+      }
 
       <!-- Lojas: no garimpo, onde ele busca; na clonagem, de quais lojas ele pega os links. -->
       <section class="gm-secao">
@@ -224,9 +300,9 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>
           </span>
           <div class="gm-secao-textos">
-            <h3 class="gm-secao-titulo">{{ r.fonte === 'clonagem' ? 'Lojas dos concorrentes' : 'Lojas do garimpo' }}</h3>
+            <h3 class="gm-secao-titulo">{{ r.fonte === 'clonagem' ? 'Lojas dos concorrentes' : r.fonte === 'lojas' ? 'Lojas de afiliado' : 'Lojas do garimpo' }}</h3>
             <p class="gm-secao-sub">
-              {{ r.fonte === 'clonagem' ? 'De quais lojas ele pega os links dos concorrentes?' : 'Em quais lojas ele busca as promoções?' }}
+              {{ r.fonte === 'clonagem' ? 'De quais lojas ele pega os links dos concorrentes?' : r.fonte === 'lojas' ? 'O garimpo nas lojas cadastradas precisa do Mercado Livre marcado.' : 'Em quais lojas ele busca as promoções?' }}
             </p>
           </div>
         </div>
@@ -356,7 +432,7 @@
             <div class="gm-secao-textos">
               <h3 class="gm-secao-titulo">Assunto do grupo</h3>
               <p class="gm-secao-sub">
-                Produtos com essas palavras no título ou na categoria vão para este grupo@if (r.fonte === 'clonagem') { — na clonagem também}.
+                Produtos com essas palavras no título ou na categoria vão para este grupo@if (r.fonte === 'clonagem' || garimpaLojas(r)) { — {{ r.fonte === 'clonagem' && garimpaLojas(r) ? 'na clonagem e nas lojas do ML também' : r.fonte === 'clonagem' ? 'na clonagem também' : 'nas lojas do ML também' }}}.
               </p>
             </div>
             <button type="button" class="btn btn-ghost gm-btn-acao" (click)="editandoAssunto.set(!editandoAssunto())">
@@ -434,4 +510,8 @@
 @if (escolha(); as e) {
   <app-concorrentes-dialog [nome]="e.nome" [grupos]="e.grupos" [escolher]="e.escolher"
     (concluir)="concluirEscolha($event)" (cancelar)="escolha.set(null)" />
+}
+@if (escolhaLojas(); as e) {
+  <app-lojas-vendedor-dialog [nome]="e.nome" [selecionadas]="e.lojas"
+    (concluir)="concluirLojas($event)" (cancelar)="escolhaLojas.set(null)" />
 }

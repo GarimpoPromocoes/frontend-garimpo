@@ -1,0 +1,224 @@
+/* Janela "Lojas do Mercado Livre" do garimpo por loja (aberta pelo card do grupo ou pela janela do
+   grupo). Mesmo desenho da janela de concorrentes da clonagem. */
+.lv-janela {
+  width: min(680px, 100%);
+  gap: 16px;
+}
+.lv-cabeca {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
+  h2 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 800;
+    font-stretch: var(--estreita);
+  }
+}
+.lv-icone {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--ok-soft);
+  color: var(--ok);
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+.lv-legenda {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.lv-link {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold-ink);
+  cursor: pointer;
+
+  &:disabled {
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+.lv-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--gold-border);
+  border-radius: var(--radius);
+  background: var(--gold-soft);
+}
+.lv-form-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lv-opcoes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(46vh, 420px);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  > li + li {
+    border-top: 1px solid var(--border);
+  }
+}
+.lv-opcao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 10px;
+
+  &:hover {
+    background: var(--surface-2);
+  }
+}
+.lv-opcao-marcada,
+.lv-opcao-marcada:hover {
+  background: var(--gold-soft);
+}
+.lv-opcao-pausada .lv-opcao-texto strong {
+  color: var(--text-muted);
+}
+.lv-opcao-escolha {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  padding: 12px 6px 12px 16px;
+  cursor: pointer;
+
+  input {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+}
+.lv-opcao-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+
+  strong {
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  small {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+}
+.lv-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lv-situacao {
+  &[data-tipo='ok'] {
+    color: var(--ok);
+  }
+  &[data-tipo='erro'] {
+    color: var(--danger);
+  }
+}
+.lv-opcao-acoes {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.lv-acao {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+
+  svg {
+    width: 17px;
+    height: 17px;
+  }
+  &:hover:not(:disabled) {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+  &:disabled {
+    cursor: progress;
+    opacity: 0.6;
+  }
+}
+.lv-acao-perigo:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.lv-vazio {
+  padding: 18px 16px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.lv-rodape {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.lv-conta {
+  margin-right: auto;
+  font-size: 14px;
+  color: var(--text-soft);
+}
+
+@media (max-width: 760px) {
+  .lv-rodape {
+    flex-wrap: wrap;
+  }
+  .lv-opcao {
+    align-items: flex-start;
+  }
+  .lv-opcao-acoes {
+    padding-top: 8px;
+  }
+}

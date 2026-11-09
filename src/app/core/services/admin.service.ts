@@ -44,7 +44,7 @@ export interface Cliente {
   buscas30: number;
   ganhosMes: { gerado: number; confirmado: number; cliques: number; pedidos: number };
   ia: { chamadas: number; tokensEntrada: number; tokensSaida: number; custoUsd: number };
-  robo: { estado: 'ligado' | 'pausado' | 'tarefa' | 'desligado'; tarefa: string | null; desde: string | null; ultimaRodada: string | null };
+  robo: { estado: 'ligado' | 'tarefa' | 'desligado'; tarefa: string | null; desde: string | null; ultimaRodada: string | null };
   consumo: { bancoMb: number; discoMb: number; memoriaMb: number | null; cpuPct: number | null };
 }
 

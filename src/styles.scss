@@ -70,10 +70,8 @@
   --danger-solido: #a83232;
   /* Texto sobre o bloco café (botão principal, opção marcada). */
   --on-espresso: #ffffff;
-  /* A lanterna apagada e o painel da marca no login. */
+  /* Fundo escuro da marca (login e landing). */
   --lanterna-bg: #2a1d12;
-  --lanterna-borda: transparent;
-  --lanterna-luz: #6f5f52;
   --toggle-trilho: var(--gold-deep);
   --toggle-bola: #ffffff;
   /* Plaquinha atrás das logos das lojas (elas são desenhadas para fundo claro). */
@@ -2143,7 +2141,7 @@ app-groups-card {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   border-radius: 10px;
@@ -2151,15 +2149,18 @@ app-groups-card {
 }
 .grupo-origem-opcao {
   height: 36px;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
+  padding: 0 4px;
   border: 0;
   border-radius: 8px;
   background: transparent;
   font: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
+  white-space: nowrap;
   font-weight: 600;
   color: var(--text-soft);
   cursor: pointer;
@@ -2189,6 +2190,20 @@ app-groups-card {
   }
   &[data-fonte='clonagem'] {
     color: var(--azul);
+  }
+  &[data-fonte='lojas'] {
+    color: var(--ok);
+  }
+}
+/* Lojas do ML do garimpo por loja, no card: mesma etiqueta do concorrente; pausada fica apagada. */
+.grupo-loja-ml i {
+  background: var(--ok);
+}
+.grupo-loja-ml-pausada {
+  color: var(--text-muted);
+
+  i {
+    background: var(--border-control);
   }
 }
 .grupo-card-rotulo {
@@ -2483,11 +2498,11 @@ app-groups-card {
   }
 }
 
-/* Garimpar / Clonar. */
+/* Garimpar / Clonar / Lojas. */
 .gm-fontes {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
 }
 .gm-fonte {
   display: flex;
@@ -4575,175 +4590,11 @@ app-sino {
   border-radius: 4px;
 }
 
-/* ---- A lanterna: controle do robô no Painel ----
-   É o único bloco de cor cheia da tela. Apagada: terra escura. Acesa: o
-   amarelo do capacete. A parte branca de baixo guarda as escolhas. */
-.lanterna {
-  border-radius: var(--radius-lg);
-  background: var(--lanterna-bg);
-  border: 1px solid var(--lanterna-borda);
-  color: #fff;
-  overflow: hidden;
-  transition: background-color 0.35s ease;
-}
-.lanterna-acesa {
-  background: var(--gold);
-  color: var(--on-gold);
-  border-color: var(--gold);
-}
-.lanterna-topo {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  padding: 30px 32px 22px;
-}
-.lanterna-luz {
-  width: 56px;
-  height: 56px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  border: 3px solid var(--lanterna-luz);
-  background: transparent;
-  transition:
-    background-color 0.35s ease,
-    border-color 0.35s ease;
-}
-.lanterna-acesa .lanterna-luz {
-  background: #fff;
-  border-color: var(--on-gold);
-  animation: lanterna-pulso 2.4s ease-out infinite;
-}
-@keyframes lanterna-pulso {
-  0% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.75);
-  }
-  100% {
-    box-shadow: 0 0 0 20px rgba(255, 255, 255, 0);
-  }
-}
-.lanterna-estado {
-  flex: 1;
-  min-width: 0;
-}
-.lanterna-estado h2 {
-  font-size: clamp(34px, 4.4vw, 52px);
-  font-weight: 800;
-  font-stretch: 68%;
-  line-height: 1;
-}
-.lanterna-estado p {
-  margin-top: 8px;
-  max-width: 52ch;
-  font-size: 15px;
-  color: #ddd3c9;
-}
-.lanterna-acesa .lanterna-estado p {
-  color: var(--on-gold);
-}
-.lanterna-acao {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-/* Pausar/Retomar, sobre o amarelo: contorno escuro, para o Parar continuar sendo o botão cheio. */
-.lanterna-acao .btn-pausa {
-  background: transparent;
-  border: 2px solid var(--on-gold);
-  color: var(--on-gold);
-}
-.lanterna-acao .btn-pausa:hover:not(:disabled) {
-  background: rgba(0, 0, 0, 0.08);
-}
-/* Pausado: a luz fica acesa mas para de pulsar. */
-.lanterna-pausada .lanterna-luz {
-  background: transparent;
-  animation: none;
-}
-.lanterna-acao .btn {
-  min-width: 168px;
-}
-/* O foco precisa aparecer nos dois fundos: claro no escuro, escuro no amarelo. */
-.lanterna-acao .btn:focus-visible {
-  outline-color: #fff;
-}
-.lanterna-acesa .lanterna-acao .btn:focus-visible {
-  outline-color: var(--on-gold);
-}
-.lanterna-acao .btn:disabled {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: transparent;
-  color: #fff;
-  cursor: progress;
-}
-.lanterna-acesa .lanterna-acao .btn:disabled {
-  background: #3d2c1c;
-}
-.lanterna-tempos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 40px;
-  margin: 0;
-  padding: 0 32px 26px 110px;
-}
-.lanterna-tempos dt {
-  font-size: 13px;
-  color: #cfc4b9;
-}
-.lanterna-acesa .lanterna-tempos dt {
-  color: var(--on-gold);
-}
-.lanterna-tempos dd {
-  margin: 2px 0 0;
-  font-size: 18px;
-  font-weight: 700;
-  font-stretch: var(--estreita);
-  font-variant-numeric: tabular-nums;
-}
-.lanterna-grupos {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 0 6px 6px;
-  padding: 20px 26px 22px;
-  background: var(--surface);
-  color: var(--text);
-  border-radius: 0 0 15px 15px;
-}
-.lanterna-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
 /* Rótulo de um grupo de controles que não é um campo só (não cabe <label>). */
 .field-rotulo {
   font-size: 14px;
   font-weight: 600;
   color: var(--text);
-}
-@media (max-width: 720px) {
-  .lanterna-topo {
-    flex-wrap: wrap;
-    gap: 16px;
-    padding: 24px 20px 18px;
-  }
-  .lanterna-luz {
-    width: 44px;
-    height: 44px;
-  }
-  .lanterna-estado {
-    flex-basis: calc(100% - 60px);
-  }
-  .lanterna-acao,
-  .lanterna-acao .btn {
-    width: 100%;
-  }
-  .lanterna-tempos {
-    padding: 0 20px 22px;
-  }
-  .lanterna-grupos {
-    padding: 18px 16px 20px;
-  }
 }
 
 /* ---- Sem barra de rolagem à vista ----
@@ -6309,16 +6160,6 @@ app-ganhos-card {
 }
 .ganhos-tooltip-inicio {
   transform: translateX(-8%);
-}
-
-/* ---- Troca de tema (botão no rodapé do menu) ---- */
-/* Parar o robô, sobre o amarelo: sempre escuro, nos dois temas. */
-.lanterna-acesa .lanterna-acao .btn-primary {
-  background: var(--on-gold);
-  color: #fff;
-}
-.lanterna-acesa .lanterna-acao .btn-primary:hover:not(:disabled) {
-  background: #3d2c1c;
 }
 
 /* ---- Estatisticas: ganhos, membros dos grupos e vendas por grupo ---- */

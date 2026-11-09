@@ -23,7 +23,7 @@ const PAGAMENTO: Record<SituacaoPagamento, { texto: string; classe: string }> = 
   teste_vencido: { texto: 'Teste vencido', classe: 'badge-erro' },
 };
 
-const ROBO: Record<string, string> = { ligado: 'Ligado', pausado: 'Pausado', tarefa: 'Em tarefa', desligado: 'Desligado' };
+const ROBO: Record<string, string> = { ligado: 'Ligado', tarefa: 'Em tarefa', desligado: 'Desligado' };
 
 const NOME_LOJA: Record<string, string> = {
   mercadolivre: 'Mercado Livre',

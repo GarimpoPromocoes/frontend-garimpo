@@ -8,6 +8,10 @@ import { GruposWhatsappService } from '../../../core/services/grupos-whatsapp.se
 import { GruposOrigemService } from '../../../core/services/grupos-origem.service';
 import { ChipInput } from '../../../shared/chip-input/chip-input';
 import { ConcorrentesDialog } from '../concorrentes-dialog/concorrentes-dialog';
+import { LojasVendedorDialog } from '../lojas-vendedor-dialog/lojas-vendedor-dialog';
+
+/** As três modalidades de garimpo do grupo (combináveis). */
+type Modalidade = 'garimpo' | 'clonagem' | 'lojas';
 
 const GRUPO_VAZIO = (): GrupoTematico => ({
   id: crypto.randomUUID(),
@@ -24,6 +28,8 @@ const GRUPO_VAZIO = (): GrupoTematico => ({
   fonte: 'garimpo',
   gruposClonagem: [],
   lojas: [],
+  garimpoLojas: false,
+  lojasVendedor: [],
 });
 
 const copiar = (g: GrupoTematico): GrupoTematico => ({
@@ -33,7 +39,21 @@ const copiar = (g: GrupoTematico): GrupoTematico => ({
   gruposEspelho: [...(g.gruposEspelho ?? [])],
   gruposClonagem: [...(g.gruposClonagem ?? [])],
   lojas: [...(g.lojas ?? [])],
+  lojasVendedor: [...(g.lojasVendedor ?? [])],
 });
+
+/** Janela de lojas do ML aberta: para onde volta a escolha e se ela liga a modalidade "Lojas". */
+interface EscolhaLojas {
+  alvo: 'card' | 'rascunho';
+  id: string;
+  nome: string;
+  lojas: string[];
+  /** Veio do clique em "Lojas" com o grupo ainda sem loja: ao usar, a modalidade liga junto. */
+  ligar: boolean;
+}
+
+/** Quantas lojas do ML aparecem como etiqueta no card antes do "+N". */
+const MAX_LOJAS_CARD = 2;
 
 /** Quantas palavras do assunto aparecem no card antes do "+N". */
 const MAX_PALAVRAS_CARD = 5;
@@ -71,7 +91,7 @@ const MAX_EXCLUSOES = 100;
 @Component({
   selector: 'app-groups-card',
   standalone: true,
-  imports: [FormsModule, ChipInput, ConcorrentesDialog],
+  imports: [FormsModule, ChipInput, ConcorrentesDialog, LojasVendedorDialog],
   templateUrl: './groups-card.html',
 })
 export class GroupsCard {
@@ -87,6 +107,9 @@ export class GroupsCard {
   protected readonly grupos = signal<GrupoTematico[]>([]);
   /** Janela de concorrentes aberta (uma por vez). */
   protected readonly escolha = signal<Escolha | null>(null);
+  /** Janela de lojas do Mercado Livre aberta (garimpo por loja). */
+  protected readonly escolhaLojas = signal<EscolhaLojas | null>(null);
+  protected readonly maxLojasCard = MAX_LOJAS_CARD;
   /** Grupo cuja chave de origem está gravando. */
   protected readonly trocando = signal<string | null>(null);
   protected readonly erroCard = signal<string | null>(null);
@@ -97,10 +120,10 @@ export class GroupsCard {
     return this.origem.fonteDe(g);
   }
 
-  /** O filtro (Todos / Meu garimpo / Clonagem) fica no cabeçalho. */
+  /** O filtro (Todos / Meu garimpo / Clonagem / Lojas) fica no cabeçalho. */
   protected readonly visiveis = computed(() => {
     const filtro = this.origem.filtro();
-    return this.grupos().filter((g) => filtro === 'todos' || this.fonteDe(g) === filtro);
+    return this.grupos().filter((g) => this.origem.noFiltro(g, filtro));
   });
 
   protected plural(n: number, um: string, varios: string): string {
@@ -134,10 +157,12 @@ export class GroupsCard {
     void this.zap.carregar();
   }
 
-  // ---- origem (Garimpar / Clonar) -------------------------------------------
+  // ---- origem (Garimpar / Clonar / Lojas) -----------------------------------
 
-  // Dá pra marcar as duas: Clonar + Garimpar = clona primeiro e, sem nada na fila dos concorrentes,
-  // garimpa nas lojas (fonte "clonagem" com garimpoReserva). Pelo menos uma fica marcada.
+  // Dá pra marcar mais de uma. Clonar + Garimpar = clona primeiro e, sem nada na fila dos
+  // concorrentes, garimpa nas lojas (fonte "clonagem" com garimpoReserva). "Lojas" (garimpo nas
+  // lojas do ML cadastradas) se reveza com a principal na vez do grupo; sozinha, vira fonte "lojas".
+  // Pelo menos uma fica marcada.
 
   protected garimpa(g: GrupoTematico): boolean {
     return this.fonteDe(g) === 'garimpo' || !!g.garimpoReserva;
@@ -147,17 +172,29 @@ export class GroupsCard {
     return this.fonteDe(g) === 'clonagem';
   }
 
-  /** A origem depois de marcar/desmarcar `qual`; null = ficaria sem nenhuma (não muda). */
-  private origemTrocada(g: GrupoTematico, qual: FonteProdutos): Pick<GrupoTematico, 'fonte' | 'garimpoReserva'> | null {
-    const garimpa = qual === 'garimpo' ? !this.garimpa(g) : this.garimpa(g);
-    const clona = qual === 'clonagem' ? !this.clona(g) : this.clona(g);
-    if (!garimpa && !clona) return null;
-    return clona ? { fonte: 'clonagem', garimpoReserva: garimpa } : { fonte: 'garimpo', garimpoReserva: false };
+  protected garimpaLojas(g: GrupoTematico): boolean {
+    return this.origem.garimpaLojas(g);
   }
 
-  async alternarOrigem(g: GrupoTematico, qual: FonteProdutos): Promise<void> {
+  /** A origem depois de marcar/desmarcar `qual`; null = ficaria sem nenhuma (não muda). */
+  private origemTrocada(g: GrupoTematico, qual: Modalidade): Pick<GrupoTematico, 'fonte' | 'garimpoReserva' | 'garimpoLojas'> | null {
+    const garimpa = qual === 'garimpo' ? !this.garimpa(g) : this.garimpa(g);
+    const clona = qual === 'clonagem' ? !this.clona(g) : this.clona(g);
+    const lojas = qual === 'lojas' ? !this.garimpaLojas(g) : this.garimpaLojas(g);
+    if (!garimpa && !clona && !lojas) return null;
+    if (clona) return { fonte: 'clonagem', garimpoReserva: garimpa, garimpoLojas: lojas };
+    if (garimpa) return { fonte: 'garimpo', garimpoReserva: false, garimpoLojas: lojas };
+    return { fonte: 'lojas', garimpoReserva: false, garimpoLojas: true };
+  }
+
+  async alternarOrigem(g: GrupoTematico, qual: Modalidade): Promise<void> {
     const nova = this.origemTrocada(g, qual);
     if (!nova || this.trocando()) return;
+    // Ligando "Lojas" num grupo que ainda não escolheu loja: primeiro a escolha; liga ao usar.
+    if (qual === 'lojas' && nova.garimpoLojas && !(g.lojasVendedor ?? []).length) {
+      this.escolherLojas(g, true);
+      return;
+    }
     this.erroCard.set(null);
     this.trocando.set(g.id);
     const ok = await this.gravar(this.grupos().map((x) => (x.id === g.id ? { ...x, ...nova } : x)), this.erroCard);
@@ -166,10 +203,68 @@ export class GroupsCard {
     if (ok && !this.clona(g) && nova.fonte === 'clonagem' && !(g.gruposClonagem ?? []).length) this.escolherConcorrentes(g, true);
   }
 
-  alternarOrigemRascunho(qual: FonteProdutos): void {
+  alternarOrigemRascunho(qual: Modalidade): void {
     const r = this.rascunho();
     const nova = r && this.origemTrocada(r, qual);
-    if (r && nova) this.rascunho.set({ ...r, ...nova });
+    if (!r || !nova) return;
+    if (qual === 'lojas' && nova.garimpoLojas && !(r.lojasVendedor ?? []).length) {
+      this.escolherLojasNoRascunho(true);
+      return;
+    }
+    this.rascunho.set({ ...r, ...nova });
+  }
+
+  // ---- lojas do Mercado Livre (garimpo por loja) ----------------------------
+
+  /** Nomes das lojas cadastradas que o grupo garimpa (as removidas do cadastro somem). */
+  protected lojasVendedorDe(g: GrupoTematico): { id: string; nome: string; ativa: boolean }[] {
+    const cadastro = new Map((this.configService.config()?.lojasVendedor ?? []).map((l) => [l.id, l]));
+    return (g.lojasVendedor ?? [])
+      .map((id) => cadastro.get(id))
+      .filter((l): l is NonNullable<typeof l> => !!l)
+      .map((l) => ({ id: l.id, nome: l.nome, ativa: l.ativa }));
+  }
+
+  escolherLojas(g: GrupoTematico, ligar = false): void {
+    this.escolhaLojas.set({ alvo: 'card', id: g.id, nome: g.nome || g.groupName, lojas: [...(g.lojasVendedor ?? [])], ligar });
+  }
+
+  escolherLojasNoRascunho(ligar = false): void {
+    const r = this.rascunho();
+    if (!r) return;
+    this.escolhaLojas.set({ alvo: 'rascunho', id: r.id, nome: r.nome.trim() || 'Novo grupo', lojas: [...(r.lojasVendedor ?? [])], ligar });
+  }
+
+  async concluirLojas(lista: string[]): Promise<void> {
+    const e = this.escolhaLojas();
+    this.escolhaLojas.set(null);
+    if (!e || !lista.length) return;
+    if (e.alvo === 'rascunho') {
+      const r = this.rascunho();
+      if (!r) return;
+      const ligada = e.ligar ? this.origemTrocada(r, 'lojas') : null;
+      this.rascunho.set({ ...r, ...(ligada ?? {}), lojasVendedor: lista });
+      return;
+    }
+    const g = this.grupos().find((x) => x.id === e.id);
+    if (!g) return;
+    const ligada = e.ligar ? this.origemTrocada(g, 'lojas') : null;
+    this.erroCard.set(null);
+    this.trocando.set(g.id);
+    await this.gravar(this.grupos().map((x) => (x.id === g.id ? { ...x, ...(ligada ?? {}), lojasVendedor: lista } : x)), this.erroCard);
+    this.trocando.set(null);
+  }
+
+  /** O × do chip: tira só aquela loja (a última não sai: desmarque "Lojas" para parar de vez). */
+  removerLojaVendedor(id: string): void {
+    const r = this.rascunho();
+    if (!r) return;
+    const resto = (r.lojasVendedor ?? []).filter((x) => x !== id);
+    if (!resto.length) {
+      this.erro.set('O garimpo por loja precisa de pelo menos uma loja — para parar, desmarque "Lojas".');
+      return;
+    }
+    this.atualizar('lojasVendedor', resto);
   }
 
   escolherConcorrentes(g: GrupoTematico, escolher = false): void {
@@ -328,6 +423,10 @@ export class GroupsCard {
     }
     if (!g.coringa && !g.geral && g.palavras.length === 0) {
       this.erro.set('Adicione pelo menos uma palavra no assunto — ou marque "Recebe tudo".');
+      return;
+    }
+    if (this.garimpaLojas(g) && !this.lojasVendedorDe(g).length) {
+      this.erro.set('Escolha pelo menos uma loja do Mercado Livre para o garimpo por loja — ou desmarque "Lojas".');
       return;
     }
 

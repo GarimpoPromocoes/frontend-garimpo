@@ -43,7 +43,7 @@ function hhmm(iso: string | null | undefined): string {
 /**
  * O Painel: onde publicar agora (os grupos que recebem as postagens), a
  * pipeline do produto da vez e os grupos marcados para postar. O log completo abre pelo botão "Logs" do topo. O gráfico das postagens por dia fica em Estatísticas. O tempo ativo e a próxima postagem ficam no cabeçalho
- * (topo-kpis); ligar, pausar e parar, no botão flutuante.
+ * (topo-kpis); ligar e parar, no botão flutuante.
  */
 @Component({
   selector: 'app-painel-robo',
@@ -77,7 +77,6 @@ export class PainelRobo {
   protected readonly etapas = computed<EtapaVista[]>(() => {
     const p = this.painel();
     const vivo = this.aoVivo();
-    const pausado = this.runControl.pausado();
     return ORDEM.map((id) => {
       const base = BASE[id];
       const e = vivo && p ? p.etapas[id] : { estado: 'pendente' as EstadoEtapa, ate: null, motivo: null };
@@ -114,7 +113,6 @@ export class PainelRobo {
         else if (e.estado === 'erro') v.sub = e.motivo ? this.curto(e.motivo) : 'A mensagem não saiu';
       }
       if (id === 'concluido' && e.estado === 'ok') v.selo = 'Sucesso';
-      if (atual && pausado) v.selo = 'Pausado';
       return v;
     });
   });

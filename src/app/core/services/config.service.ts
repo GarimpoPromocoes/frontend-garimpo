@@ -29,7 +29,10 @@ export interface GrupoTematico {
   temaEstrito?: boolean;
   /** Trava de gênero do grupo: 'misto' | 'masculino' | 'feminino' | 'infantil'. */
   publico?: string;
-  /** De onde vêm os produtos deste grupo: garimpo próprio nas lojas ou clonagem dos concorrentes. */
+  /**
+   * Modalidade principal: garimpo próprio nas lojas, clonagem dos concorrentes ou — quando é a
+   * única — garimpo nas lojas do Mercado Livre cadastradas ('lojas').
+   */
   fonte?: FonteProdutos;
   /** Na clonagem: sem nada que sirva na fila dos concorrentes, garimpa nas lojas (Garimpar + Clonar). */
   garimpoReserva?: boolean;
@@ -40,9 +43,30 @@ export interface GrupoTematico {
    * clona (clonagem). Vazio = todas.
    */
   lojas?: LojaAfiliado[];
+  /** Garimpo por loja ligado junto com a modalidade principal (com fonte 'lojas' é sempre true). */
+  garimpoLojas?: boolean;
+  /** Garimpo por loja: em quais lojas do ML cadastradas o grupo garimpa (ids de lojasVendedor). */
+  lojasVendedor?: string[];
 }
 
-export type FonteProdutos = 'garimpo' | 'clonagem';
+export type FonteProdutos = 'garimpo' | 'clonagem' | 'lojas';
+
+/** Loja do Mercado Livre (oficial ou de vendedor) cadastrada para o garimpo por loja. */
+export interface LojaVendedor {
+  id: string;
+  nome: string;
+  /** Link da loja oficial, da página do vendedor ou da lista de produtos dele. */
+  url: string;
+  /** Pausada: o robô não garimpa nela, mas o que já está no estoque dos grupos continua valendo. */
+  ativa: boolean;
+  /** Última leitura feita pelo robô (só leitura; vem da API). */
+  lidoEm?: string | null;
+  lidoOk?: boolean | null;
+  aviso?: string | null;
+}
+
+/** Máximo de lojas cadastradas (o mesmo da API). */
+export const MAX_LOJAS_VENDEDOR = 30;
 
 export type LojaAfiliado = 'mercadolivre' | 'amazon' | 'shopee' | 'nike' | 'adidas' | 'netshoes' | 'shein' | 'centauro';
 
@@ -139,6 +163,8 @@ export interface Garimpo {
 
 export interface DashboardConfig {
   grupos: GrupoTematico[];
+  /** Lojas do Mercado Livre cadastradas para o garimpo por loja (a conta toda; cada grupo escolhe as suas). */
+  lojasVendedor?: LojaVendedor[];
   postagem: {
     cooldownHoras: number;
     repostarAposDias: number;

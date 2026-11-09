@@ -71,9 +71,6 @@ function traduzirPorTag(tag: string, texto: string): { emoji: string; texto: str
       m = texto.match(/^shopee: busca: (.+?):/i);
       if (m) return { emoji: '🔎', texto: `Shopee: buscando "${m[1]}"...`, tom: 'info' };
 
-      m = texto.match(/^Grupos: lendo (\d+) grupo/i);
-      if (m) return { emoji: '🔎', texto: `Lendo ${m[1]} grupo(s) do WhatsApp atrás de produtos...`, tom: 'info' };
-
       m = texto.match(/^Loja sorteada: (.+?) \(/i);
       if (m) return { emoji: '🎲', texto: `Próxima postagem: produto da ${m[1]}.`, tom: 'info' };
 
@@ -88,17 +85,12 @@ function traduzirPorTag(tag: string, texto: string): { emoji: string; texto: str
     }
 
     case 'INFO': {
-      if (/^Modo continuo:/i.test(texto)) return null;
-      if (/^Sem anuncios repetidos no catalogo\.?$/i.test(texto)) return null;
       if (/^Mantendo o (navegador do ML|WhatsApp) aberto/i.test(texto)) return null;
       if (/^ {0,2}pagina \d+:/i.test(texto)) return null;
-      if (/^ {0,2}\d+ produto\(s\) encontrados no total\.?$/i.test(texto)) return null;
       if (/^IA melhorou o titulo:/i.test(texto)) return null;
       if (/^PROXIMA_POSTAGEM_EM:/i.test(texto)) return null;
       if (/^Mensagem localizada no grupo/i.test(texto)) return null;
       if (/^Catalogo atualizado:/i.test(texto)) return null;
-      if (/^Variedade postada:/i.test(texto)) return null;
-      if (/^Variedade: no maximo/i.test(texto)) return null;
       if (/^Fechando o (WhatsApp|navegador do ML)/i.test(texto)) return null;
 
       let m = texto.match(/^Mercado Livre: (\d+) produto\(s\) examinado\(s\), (\d+) aprovado\(s\)(.*)\.$/i);
@@ -119,28 +111,9 @@ function traduzirPorTag(tag: string, texto: string): { emoji: string; texto: str
         return { emoji: '✅', texto: `Shopee: ${m[1]} produto(s) novo(s) guardado(s).`, tom: 'ok' };
       }
 
-      if (/^Garimpando produtos novos em SEGUNDO PLANO/i.test(texto)) {
-        return { emoji: '🔎', texto: 'Buscando produtos novos ao mesmo tempo, sem parar as postagens...', tom: 'info' };
-      }
       if (/^Nada pra postar agora/i.test(texto)) {
         return { emoji: '⏳', texto: 'Nenhum produto liberado agora — tento de novo em instantes.', tom: 'info' };
       }
-      if (/^Catalogo ainda vazio/i.test(texto)) {
-        return { emoji: '⏳', texto: 'Ainda sem produtos — garimpando. Posto assim que tiver o primeiro.', tom: 'info' };
-      }
-      m = texto.match(/^Garimpo ligado: (.+?) \(/i);
-      if (m) return { emoji: '🔎', texto: `Garimpo ligado: ${m[1]}, um produto de cada loja por vez.`, tom: 'info' };
-      m = texto.match(/^Foto do grupo descartada \((.+?)\): (.+?) — na postagem/i);
-      if (m) {
-        return {
-          emoji: '🖼️',
-          texto: `Foto do grupo descartada — ${m[1].replace(/d'agua/i, "d'água")}. "${m[2]}" vai com a foto do anúncio.`,
-          tom: 'info',
-        };
-      }
-      m = texto.match(/^Garimpo pausado: ainda ha (\d+) produtos para postar/i);
-      if (m) return { emoji: '⏸️', texto: `Garimpo pausado: ainda há ${m[1]} produtos para postar.`, tom: 'info' };
-      if (/^Lote de garimpo:/i.test(texto)) return null;
 
       m = texto.match(/^Produto pronto — aguardando ate (.+) pra postar\.?$/i);
       if (m) return { emoji: '⏰', texto: `Tudo pronto! Vou postar às ${m[1]}.`, tom: 'destaque' };
@@ -162,9 +135,6 @@ function traduzirPorTag(tag: string, texto: string): { emoji: string; texto: str
       m = texto.match(/^Fora do horario: (.+)$/);
       if (m) return { emoji: '🌙', texto: `Fora do horário: ${m[1]}`, tom: 'info' };
 
-      m = texto.match(/^Temporada de hoje: (.+)$/i);
-      if (m) return { emoji: '🎉', texto: `Tema do dia: ${m[1]}`, tom: 'info' };
-
       return { emoji: 'ℹ️', texto, tom: 'neutro' };
     }
 
@@ -175,10 +145,7 @@ function traduzirPorTag(tag: string, texto: string): { emoji: string; texto: str
       if (/^Conexao com o WhatsApp pronta\.?$/i.test(texto)) return null;
       if (/^WhatsApp ja esta aberto/i.test(texto)) return null;
       if (/^Grupo ".+" encontrado\.?$/i.test(texto)) return null;
-      if (/^\[PRODUTOS\] postado/i.test(texto)) return null;
       if (/^Postagem continua encerrada\.?$/i.test(texto)) return { emoji: '🛑', texto: 'Robô parado.', tom: 'destaque' };
-      if (/produtos garimpados — garimpo pausado/i.test(texto)) return { emoji: '⏸️', texto, tom: 'destaque' };
-      if (/^Produtos garimpados acabaram/i.test(texto)) return { emoji: '🔎', texto, tom: 'destaque' };
       if (/^Inicializacao completada/i.test(texto)) return { emoji: '✅', texto: 'WhatsApp conectado.', tom: 'ok' };
       return { emoji: '✅', texto, tom: 'ok' };
     }
@@ -285,11 +252,6 @@ function traduzirPorTag(tag: string, texto: string): { emoji: string; texto: str
 }
 
 function traduzirHeader(conteudo: string): FeedItem | null {
-  if (/^FASE 0/i.test(conteudo)) return null;
-  if (/^FASE PRODUTOS/i.test(conteudo)) return null;
-  if (/^GRUPOS — rodando/i.test(conteudo)) return null;
-  if (/^RESUMO/i.test(conteudo)) return null;
-
   const grupo = conteudo.match(RE_GRUPO_HEADER);
   if (grupo) return { tipo: 'grupo', nome: grupo[1] };
 

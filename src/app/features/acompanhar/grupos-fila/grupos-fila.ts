@@ -122,10 +122,18 @@ export class GruposFila {
   protected readonly trocandoAba = signal(false);
 
   protected fonteTexto(g: ResumoFila): string {
-    if (g.fonte === 'garimpo') return 'Garimpo nas lojas';
-    if (!g.origens.length) return 'Clonagem de todos os grupos';
-    const nomes = g.origens.slice(0, 2).join(', ');
-    return `Clonagem de ${nomes}${g.origens.length > 2 ? ` e mais ${g.origens.length - 2}` : ''}`;
+    const lojas = g.lojasVendedor ?? [];
+    const daLoja = lojas.length
+      ? `lojas ${lojas.slice(0, 2).join(', ')}${lojas.length > 2 ? ` e mais ${lojas.length - 2}` : ''}`
+      : '';
+    if (g.fonte === 'lojas') return daLoja ? `Garimpo nas ${daLoja}` : 'Garimpo nas lojas do ML (nenhuma escolhida)';
+    const principal =
+      g.fonte === 'garimpo'
+        ? 'Garimpo nas lojas'
+        : !g.origens.length
+          ? 'Clonagem de todos os grupos'
+          : `Clonagem de ${g.origens.slice(0, 2).join(', ')}${g.origens.length > 2 ? ` e mais ${g.origens.length - 2}` : ''}`;
+    return daLoja ? `${principal} + ${daLoja}` : principal;
   }
 
   protected ehDaVez(g: ResumoFila): boolean {
@@ -189,6 +197,8 @@ export class GruposFila {
     if (!it.origem) return '';
     const quando = it.postadoNaOrigemEm ? ` às ${hora(it.postadoNaOrigemEm)}` : '';
     if (it.postadoNaOrigemEm) return `Postado em "${it.origem}"${quando}`;
+    const loja = it.origem.match(/^loja:\s*(.*?)\s*\[[\w-]+\]$/);
+    if (loja) return `Garimpado na loja "${loja[1]}"`;
     const busca = it.origem.match(/^busca:\s*(.+)$/);
     if (busca) return `Garimpado na busca "${busca[1]}"`;
     if (/ofertas/.test(it.origem)) return 'Garimpado na página de ofertas';

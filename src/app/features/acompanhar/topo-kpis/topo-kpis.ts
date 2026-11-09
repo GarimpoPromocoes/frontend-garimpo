@@ -51,7 +51,6 @@ export class TopoKpis {
   protected readonly proxima = computed<{ rotulo: string; valor: string }>(() => {
     const p = this.jobs.painel();
     if (!this.runControl.postandoAgora()) return { rotulo: 'Próxima postagem', valor: '—' };
-    if (this.runControl.pausado()) return { rotulo: 'Próxima postagem', valor: 'Pausado' };
     const falta = (iso: string) => duracao(new Date(iso).getTime() - this.agora());
     const postar = p?.etapas.postando;
     if (postar?.estado === 'espera' && postar.ate && new Date(postar.ate).getTime() > this.agora()) {

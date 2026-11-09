@@ -10,8 +10,10 @@ export type ContagemFila = Record<StatusFila, number>;
 export interface ResumoFila {
   id: string;
   nome: string;
-  fonte: 'clonagem' | 'garimpo';
+  fonte: 'clonagem' | 'garimpo' | 'lojas';
   origens: string[];
+  /** Garimpo por loja (sozinho ou junto com a modalidade principal): o nome das lojas do ML do grupo. */
+  lojasVendedor?: string[];
   contagens: ContagemFila;
   maisAntigoNaFila: string | null;
   ultimaPostagemEm: string | null;
@@ -25,7 +27,7 @@ export interface ItemFila {
   chave: string;
   titulo: string;
   loja: string;
-  /** Grupo do concorrente (clonagem) ou de onde veio no garimpo ("busca: x", "ofertas: ML"). */
+  /** Grupo do concorrente (clonagem) ou de onde veio no garimpo ("busca: x", "ofertas: ML", "loja: Nome [id]"). */
   origem: string;
   postadoNaOrigemEm: string | null;
   status: StatusFila;

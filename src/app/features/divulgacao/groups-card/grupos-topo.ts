@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { FiltroOrigem, GruposOrigemService } from '../../../core/services/grupos-origem.service';
 
-/** O filtro da tela de Grupos (Todos / Meu garimpo / Clonagem). Fica no cabeçalho, ao lado do título. */
+/** O filtro da tela de Grupos (Todos / Meu garimpo / Clonagem / Lojas). Fica no cabeçalho, ao lado do título. */
 @Component({
   selector: 'app-grupos-filtro',
   standalone: true,
@@ -23,6 +23,7 @@ export class GruposFiltro {
       { id: 'todos', label: 'Todos', n: c.todos },
       { id: 'garimpo', label: 'Meu garimpo', n: c.garimpo },
       { id: 'clonagem', label: 'Clonagem', n: c.clonagem },
+      { id: 'lojas', label: 'Lojas', n: c.lojas },
     ];
     return lista;
   });
@@ -46,6 +47,10 @@ export class GruposFiltro {
         <div><dt>Com clonagem</dt><dd>{{ texto().clonagem }}</dd></div>
       </div>
       <div class="tk-item">
+        <svg data-cor="verde" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9 5 4.5h14L20.5 9"/><path d="M3.5 9h17v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z"/><path d="M8 13h8"/></svg>
+        <div><dt>Com lojas do ML</dt><dd>{{ texto().lojas }}</dd></div>
+      </div>
+      <div class="tk-item">
         <svg data-cor="verde" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
         <div><dt>Concorrentes lidos</dt><dd>{{ texto().lidos }}</dd></div>
       </div>
@@ -58,6 +63,6 @@ export class GruposNumeros {
   protected readonly texto = computed(() => {
     const c = this.origem.contagem();
     const grupos = (n: number) => `${n} ${n === 1 ? 'grupo' : 'grupos'}`;
-    return { garimpo: grupos(c.garimpo), clonagem: grupos(c.clonagem), lidos: grupos(c.lidos) };
+    return { garimpo: grupos(c.garimpo), clonagem: grupos(c.clonagem), lojas: grupos(c.lojas), lidos: grupos(c.lidos) };
   });
 }
