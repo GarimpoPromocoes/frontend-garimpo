@@ -40,18 +40,25 @@ export class GanhosService {
   readonly carregando = signal(false);
   readonly erro = signal<string | null>(null);
 
+  // Cada carregar() leva um número; só a resposta do mais recente vale. Com a leitura em curso a
+  // tela pede a cada 3 s (e a aba de Ganhos pede ao abrir): uma resposta antiga chegando depois da
+  // nova punha o valor de antes (às vezes R$ 0) por cima do certo, e só trocando de aba arrumava.
+  private pedidoAtual = 0;
+
   async carregar(): Promise<void> {
+    const n = ++this.pedidoAtual;
     this.carregando.set(true);
     this.erro.set(null);
     try {
       const r: any = await firstValueFrom(this.http.get('/api/ganhos'));
+      if (n !== this.pedidoAtual) return;
       this.meses.set(r.meses ?? []);
       this.leituras.set(r.leituras ?? []);
       this.lendoAgora.set(!!r.lendoAgora);
     } catch (e: any) {
-      this.erro.set(e?.error?.erro || 'Não consegui carregar os ganhos.');
+      if (n === this.pedidoAtual) this.erro.set(e?.error?.erro || 'Não consegui carregar os ganhos.');
     } finally {
-      this.carregando.set(false);
+      if (n === this.pedidoAtual) this.carregando.set(false);
     }
   }
 

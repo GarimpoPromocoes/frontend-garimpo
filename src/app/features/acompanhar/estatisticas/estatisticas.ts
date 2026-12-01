@@ -43,6 +43,8 @@ export class Estatisticas implements OnInit, OnDestroy {
   private runControl = inject(RunControlService);
   protected readonly tela = inject(EstatisticasVisaoService);
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** Tinha leitura em curso na volta anterior do vigia. */
+  private estavaLendo = false;
 
   ngOnInit(): void {
     // Só enquanto tem leitura em curso: cada loja (e os membros) aparece assim que termina.
@@ -53,9 +55,16 @@ export class Estatisticas implements OnInit, OnDestroy {
       // Membros são lidos pelo robô ligado ou pela leitura avulsa; sem nenhum dos dois, não adianta perguntar.
       const membrosPendentes = this.est.aguardandoMembros() && (this.runControl.rodandoContinuo() || this.ganhos.lendoAgora());
       const passouDoPrazo = this.tela.roboAtualizandoAte() > 0 && Date.now() > this.tela.roboAtualizandoAte();
-      if ((ganhosPendentes || membrosPendentes) && !passouDoPrazo) void this.tela.recarregarTudo();
-      // O robô já atendeu o pedido (ou demorou demais): para de girar e o aviso sai.
-      else if (this.tela.avisoAcao() || this.tela.roboAtualizandoAte()) this.tela.terminouNoRobo();
+      const lendo = (ganhosPendentes || membrosPendentes) && !passouDoPrazo;
+      if (lendo) void this.tela.recarregarTudo();
+      else {
+        // A leitura acabou agora: mais uma recarga, pra pegar o valor final (a conferência com as
+        // vendas termina depois da última loja) — antes a tela ficava com o valor do meio do caminho.
+        if (this.estavaLendo) void this.tela.recarregarTudo();
+        // O robô já atendeu o pedido (ou demorou demais): para de girar e o aviso sai.
+        if (this.tela.avisoAcao() || this.tela.roboAtualizandoAte()) this.tela.terminouNoRobo();
+      }
+      this.estavaLendo = lendo;
     }, VIGIA_MS);
   }
 
