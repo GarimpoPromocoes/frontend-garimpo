@@ -157,7 +157,10 @@ export class WhatsappDialog {
    * continuaria esperando o QR ser lido.
    */
   async aoFechar(): Promise<void> {
-    if ((this.conectando() || this.desconectando()) && this.jobsService.rodando()) {
+    // Código já lido: o robô só está sincronizando a conta nova e termina sozinho. Parar aqui
+    // fecharia o WhatsApp no meio, e a sessão cairia (LOGOUT) logo na conexão seguinte.
+    const jaLido = this.finalizando() && !this.desconectando();
+    if (!jaLido && (this.conectando() || this.desconectando()) && this.jobsService.rodando()) {
       this.cancelado = true;
       await this.jobsService.parar();
     }
